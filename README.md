@@ -24,10 +24,9 @@ l'école, pas en conditions réelles d'EHPAD.
 | Élément | Quantité | Rôle |
 |---|---|---|
 | ESP32-S3 (une antenne) | 4 | récepteurs RX1 à RX4 : mesurent le CSI et l'envoient au PC en UDP |
-| ESP32-S3 | 1 | émetteur **S** : envoie des trames ESP-NOW en continu (canal 11) |
-| ESP32-S3 | 1 | point d'accès Wi-Fi `WISEE_CSI` : relie les récepteurs au PC |
-| PC Windows (Python 3.12) | 1 | reçoit le CSI, fait tourner les modèles, affiche le tableau de bord |
-| Batteries ou alimentations USB, pieds à environ 0,80 m | | |
+| ESP32-S3 (une antenne) | 1 | émetteur **S** : envoie des trames ESP-NOW en continu (canal 11) |
+| ESP32-S3 (une antenne) | 1 | point d'accès Wi-Fi `WISEE_CSI` : relie les récepteurs au PC |
+| PC Windows (Python 3.12) | 1 | reçoit le CSI, fait tourner les modèles, affiche le tableau de bord | | |
 
 **Installation (zone de 4 × 4 m)** : un récepteur à chaque coin, à 0,75–0,80 m de haut, et l'émetteur S au centre, à 0,80 m.
 Le point d'accès est placé hors du carré. La grille est repérée au sol (colonnes A à D, rangées 1 à 4) :
