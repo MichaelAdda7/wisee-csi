@@ -12,7 +12,7 @@ et une version technique.
 
 Ce dépôt contient tout ce qu'il faut pour refaire le système : firmware des cartes, acquisition, modèles entraînés,
 code d'entraînement, tableau de bord, protocoles de mesure. Les données brutes, environ 5 Go, sont dans les
-[Releases](../../releases).
+[Releases](../../releases). 
 
 Limites : une seule personne à la fois dans la zone suivie. Le système n'a été testé que dans les salles de
 l'école, pas en conditions réelles d'EHPAD.
