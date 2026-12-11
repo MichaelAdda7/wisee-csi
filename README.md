@@ -154,10 +154,14 @@ du 09/12. Pour le refaire :
 ```
 venv\Scripts\python.exe modele_chute_v2\reconstituer_collecte.py
 cd modele_chute_v2
+mkdir resultats
+..\venv\Scripts\python.exe modele_complet.py train --repo ..        # modèle v1 (07/12 seul), servant de référence
 ..\venv\Scripts\python.exe modele_v2.py --renommer ESSAI=P1 -o modele_reentraine.joblib
 ```
 
-Le script affiche aussi son évaluation, sur des prises jamais vues à l'entraînement. Voir
+Le script affiche son évaluation, sur des prises jamais vues à
+l'entraînement, et l'écrit dans `resultats/results_modele_v2.txt`. Refait à partir des données publiées, il retrouve
+les résultats de `results_modele_v2.txt` à une à trois prises près : le tirage aléatoire de l'entraînement varie. Voir
 [modele_chute_v2/README.md](modele_chute_v2/README.md).
 
 ## 8. Données publiées
