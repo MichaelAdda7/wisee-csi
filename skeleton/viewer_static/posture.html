@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WISEE · Suivi de chambre</title>
+<style>
+  :root { --fond:#f4f1ec; --carte:#fff; --texte:#2b2f38; --doux:#7a7f8a; --ligne:#e7e2da;
+          --vide:#b9bec7; --immobile:#5b8fd6; --mouvement:#4caf7d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--fond); color: var(--texte);
+               font-family: "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 40px; }
+  .marque { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  .marque small { display: block; font-size: 14px; font-weight: 400; color: var(--doux); letter-spacing: 0; }
+  .horloge { text-align: right; }
+  .horloge .h { font-size: 30px; font-weight: 600; }
+  .horloge .d { font-size: 14px; color: var(--doux); text-transform: capitalize; }
+  main { max-width: 900px; margin: 10px auto 40px; padding: 0 24px; display: grid; gap: 22px; }
+  .carte { background: var(--carte); border-radius: 22px; box-shadow: 0 4px 24px rgba(60,50,30,.07); padding: 30px 36px; }
+  .titre { font-size: 15px; color: var(--doux); margin-bottom: 14px; }
+  .etat { display: flex; align-items: center; gap: 30px; }
+  .pastille { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center;
+              justify-content: center; font-size: 62px; background: #eef0f3; transition: background .6s; flex: none; }
+  .nom { font-size: 46px; font-weight: 700; line-height: 1.1; }
+  .depuis { font-size: 20px; color: var(--doux); margin-top: 8px; }
+  .attente .nom { color: var(--doux); font-weight: 500; font-size: 32px; }
+  .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .chiffre { font-size: 30px; font-weight: 600; }
+  .sous { font-size: 15px; color: var(--doux); margin-top: 4px; }
+  .frise { display: flex; height: 34px; border-radius: 10px; overflow: hidden; background: #f0ece5; }
+  .frise div { height: 100%; }
+  .axe { display: flex; justify-content: space-between; font-size: 13px; color: var(--doux); margin-top: 8px; }
+  .legende { display: flex; gap: 22px; margin-top: 14px; font-size: 15px; }
+  .legende span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+                          margin-right: 7px; background: var(--c); vertical-align: -1px; }
+  .lien { font-size: 14px; color: var(--doux); }
+  .lien.off { color: #c0612b; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marque">WISEE<small>Suivi de la chambre</small></div>
+  <div class="horloge"><div class="h" id="heure">--:--</div><div class="d" id="date"></div></div>
+</header>
+<main>
+  <section class="carte">
+    <div class="titre">En ce moment</div>
+    <div class="etat attente" id="etat">
+      <div class="pastille" id="pastille"></div>
+      <div><div class="nom" id="nom">Connexion…</div><div class="depuis" id="depuis"></div></div>
+    </div>
+  </section>
+
+  <section class="infos">
+    <div class="carte">
+      <div class="titre">Dernier mouvement</div>
+      <div class="chiffre" id="dernier">—</div>
+      <div class="sous" id="dernier-sous"></div>
+    </div>
+    <div class="carte">
+      <div class="titre">Temps en mouvement</div>
+      <div class="chiffre" id="actif">—</div>
+      <div class="sous">sur la dernière heure de suivi</div>
+    </div>
+  </section>
+
+  <section class="carte">
+    <div class="titre">Dernière heure</div>
+    <div class="frise" id="frise"></div>
+    <div class="axe"><span id="axe-debut"></span><span>maintenant</span></div>
+    <div class="legende">
+      <span style="--c:var(--mouvement)">En mouvement</span>
+      <span style="--c:var(--immobile)">Au repos</span>
+      <span style="--c:var(--vide)">Chambre vide</span>
+    </div>
+  </section>
+
+  <div class="lien" id="lien">Connexion aux capteurs…</div>
+</main>
+<script>
+const ETATS = {
+  mouvement: { nom: "En mouvement", emoji: "🚶", c: "var(--mouvement)", fond: "#e3f4ea" },
+  immobile:  { nom: "Au repos",     emoji: "🧍", c: "var(--immobile)",  fond: "#e4edf9" },
+  vide:      { nom: "Chambre vide", emoji: "🚪", c: "var(--vide)",      fond: "#eef0f3" },
+};
+const FENETRE_MS = 60 * 60 * 1000;
+let courant = null, debut = null, dernierMvt = null, recu = 0;
+const hist = [];                         // [heure ms, état] toutes les ~2 s
+
+const $ = id => document.getElementById(id);
+const hm = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+function duree(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return "moins d'une minute";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+}
+
+function recevoir(s) {
+  recu = Date.now();
+  const p = s && s.posture, e = p && !p.demarrage && ETATS[p.brut] ? p.brut : null;
+  const now = Date.now();
+  if (!e) {
+    $("etat").className = "etat attente"; $("pastille").textContent = ""; $("pastille").style.background = "#eef0f3";
+    $("nom").textContent = "Démarrage du suivi…"; $("depuis").textContent = "";
+    courant = null; return;
+  }
+  if (e !== courant) { courant = e; debut = now; }
+  if (e === "mouvement") dernierMvt = now;
+  if (!hist.length || now - hist[hist.length - 1][0] >= 2000) hist.push([now, e]);
+  while (hist.length && hist[0][0] < now - FENETRE_MS) hist.shift();
+}
+
+function dessiner() {
+  const now = new Date();
+  $("heure").textContent = hm(now);
+  $("date").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const ok = Date.now() - recu < 5000;
+  $("lien").textContent = ok ? "● Capteurs connectés" : "● Capteurs non joignables — vérifier que le suivi est lancé";
+  $("lien").className = ok ? "lien" : "lien off";
+
+  if (courant) {
+    const E = ETATS[courant];
+    $("etat").className = "etat"; $("pastille").textContent = E.emoji; $("pastille").style.background = E.fond;
+    $("nom").textContent = E.nom; $("depuis").textContent = "depuis " + duree(Date.now() - debut);
+  }
+  if (dernierMvt) {
+    const ago = Date.now() - dernierMvt;
+    $("dernier").textContent = ago < 60000 ? "à l'instant" : "il y a " + duree(ago);
+    $("dernier-sous").textContent = "à " + hm(new Date(dernierMvt));
+  }
+  if (hist.length) {
+    const t0 = hist[0][0], tot = Math.max(Date.now() - t0, 1);
+    let html = "", actif = 0;
+    hist.forEach(([t, e], i) => {
+      const fin = i + 1 < hist.length ? hist[i + 1][0] : Date.now();
+      if (e === "mouvement") actif += fin - t;
+      html += `<div style="width:${(fin - t) / tot * 100}%;background:${ETATS[e].c}"></div>`;
+    });
+    $("frise").innerHTML = html;
+    $("axe-debut").textContent = hm(new Date(t0));
+    $("actif").textContent = actif < 60000 ? "moins d'une minute" : duree(actif);
+  }
+}
+
+function connecter() {
+  const es = new EventSource("/api/flux");
+  es.onmessage = ev => recevoir(JSON.parse(ev.data));
+  es.onerror = () => { es.close(); setTimeout(connecter, 2000); };
+}
+connecter();
+setInterval(dessiner, 1000); dessiner();
+</script>
+</body>
+</html>

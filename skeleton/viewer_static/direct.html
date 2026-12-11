@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test en direct · posture + localisation</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#1c2026; --muted:#6b7280; --line:#e3e6ea; --accent:#2563eb;
+  --grid:#e9ecef; --ok:#059669; --bad:#dc2626; --warn:#eda100;
+  --g-vide:#9a9890; --g-immobile:#2a78d6; --g-mouvement:#6250d6; --g-debout:#2a78d6; --g-assis:#1baf7a; --g-marche:#6250d6; --g-chute:#e34948; --g-au_sol:#008300;
+  --z-Z1:#257de0; --z-Z2:#f47230; --z-Z3:#00b894; --z-Z4:#f2a600;
+  --left:#2563eb; --right:#ea580c; --center:#475569;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1216; --panel:#171b21; --ink:#e6e9ee; --muted:#9aa3ae; --line:#272d36; --accent:#60a5fa;
+         --grid:#232932; --center:#cbd5e1; --left:#60a5fa; --right:#fb923c; --warn:#c98500;
+         --g-vide:#6f6e68; --g-immobile:#3987e5; --g-mouvement:#9085e9; --g-debout:#3987e5; --g-assis:#199e70; --g-marche:#9085e9; --g-chute:#e66767; --g-au_sol:#0ca30c;
+         --z-Z1:#338ced; --z-Z2:#e76624; --z-Z3:#00a888; --z-Z4:#d28e05; }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:650}
+header .sub{color:var(--muted);font-size:12px}
+.rxs{display:flex;gap:6px;margin-left:auto}
+.rx{font-size:12px;padding:3px 8px;border-radius:12px;border:1px solid var(--line);font-variant-numeric:tabular-nums;display:flex;gap:5px;align-items:center}
+.rx i{width:8px;height:8px;border-radius:50%;display:inline-block}
+button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:14px;display:grid;gap:14px;grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr) minmax(300px,1.2fr);grid-auto-rows:min-content}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px;font-weight:600;display:flex;gap:8px;align-items:center}
+.span3{grid-column:1/4}.span2{grid-column:2/4}
+canvas{display:block;width:100%}
+#sk{height:360px;cursor:grab}
+#room{height:360px}
+#tl{height:120px}
+.big{font-size:40px;font-weight:800;letter-spacing:.02em;line-height:1.1}
+.conf{color:var(--muted);font-variant-numeric:tabular-nums}
+.bars{margin-top:10px;display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:62px 1fr 42px;align-items:center;gap:6px;font-size:12px}
+.bar .track{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;border-radius:0 4px 4px 0}
+.bar .v{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px;margin-top:10px}
+.kv .k{color:var(--muted)}
+.alert{background:var(--bad);color:#fff;border-radius:8px;padding:10px 12px;font-weight:700;margin-top:10px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.6}}
+.calib{background:color-mix(in srgb,var(--warn) 15%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);padding:10px;border-radius:8px;font-weight:600;margin-bottom:8px}
+.locline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.zone{font-size:30px;font-weight:800;padding:0 10px;border-radius:8px;color:#fff}
+.case{font-size:22px;font-weight:700}
+.muted{color:var(--muted)}
+.evlog{max-height:220px;overflow:auto;font-size:12.5px;font-variant-numeric:tabular-nums}
+.evlog div{padding:3px 0;border-bottom:1px solid var(--line)}
+.evlog .chute{color:var(--bad);font-weight:700}
+.evlog .verite{color:var(--warn);font-weight:700}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.truth{font-size:12.5px;margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--grid)}
+.off{padding:60px;text-align:center;color:var(--muted)}
+@media (max-width:1100px){main{grid-template-columns:1fr}.span3,.span2{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Test en direct</h1>
+  <span class="sub" id="info">connexion…</span>
+  <div class="rxs" id="rxs"></div>
+  <button id="marque" title="À cliquer par un camarade (ou touche Espace) au moment où la personne tombe : sert à compter ensuite les chutes détectées et les fausses alertes">⬇ Vraie chute maintenant</button>
+  <button id="recal" title="Recalibration rapide : suivre l’écran (avec le LDA : 15 s immobile sur A1, A4, D4 puis D1 ; avec --loc nous : vider la zone)">↻ Recalibrer la localisation</button>
+</header>
+<main>
+  <div class="card">
+    <h2>Posture</h2>
+    <div class="big" id="p-state">–</div>
+    <div class="conf" id="p-conf"></div>
+    <div id="p-alert"></div>
+    <div class="bars" id="p-bars"></div>
+    <div class="kv" id="p-kv"></div>
+  </div>
+  <div class="card">
+    <h2>Squelette <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· glisser pour tourner</span></h2>
+    <canvas id="sk"></canvas>
+  </div>
+  <div class="card">
+    <h2>Localisation</h2>
+    <div id="l-calib"></div>
+    <div class="locline"><span class="zone" id="l-zone">–</span><span class="case" id="l-case"></span><span class="conf" id="l-conf"></span></div>
+    <canvas id="room"></canvas>
+    <div class="legend" id="l-legend"></div>
+    <div class="kv" id="l-kv"></div>
+  </div>
+  <div class="card span3">
+    <h2>60 dernières secondes · haut = posture · bas = zone</h2>
+    <canvas id="tl"></canvas>
+    <div class="legend" id="tl-legend"></div>
+  </div>
+  <div class="card span3">
+    <h2>Journal</h2>
+    <div class="evlog" id="log"></div>
+  </div>
+</main>
+<script>
+"use strict";
+const SKEL=[[15,13],[13,11],[16,14],[14,12],[11,12],[5,11],[6,12],[5,6],[5,7],[6,8],[7,9],[8,10],[1,2],[0,1],[0,2],[1,3],[2,4],[3,5],[4,6]];
+const LEFT=new Set([1,3,5,7,9,11,13,15]), RIGHT=new Set([2,4,6,8,10,12,14,16]);
+const ZONE_OF={A1:"Z1",A2:"Z1",B1:"Z1",B2:"Z1",A3:"Z2",A4:"Z2",B3:"Z2",B4:"Z2",C3:"Z3",C4:"Z3",D3:"Z3",D4:"Z3",C1:"Z4",C2:"Z4",D1:"Z4",D2:"Z4"};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const gcol=g=>css("--g-"+g)||"#888", zcol=z=>css("--z-"+z)||"#888";
+let INFO=null, S=null, yaw=-0.7, pitch=0.22;
+
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;
+  if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}
+  const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height];}
+function line(x,a,b){x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();}
+
+// ---------------------------------------------------------------- squelette (même rendu que le visualiseur)
+function drawSkeleton(kp,present,msg){
+  const [x,W,H]=fit(document.getElementById("sk"));x.clearRect(0,0,W,H);
+  const s=Math.min(W,H)/2.4, cx=W/2, cy=H*0.86, cy_=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const P=p=>{const vx=p[0]*cy_-p[1]*sy, vy=p[0]*sy+p[1]*cy_, vz=p[2]-0.9;
+    const sy2=vz*cp-vy*sp, d=vy*cp+vz*sp, k=4/(4+d);return [cx+vx*s*k, cy-(sy2+0.9*cp)*s*k, d];};
+  x.strokeStyle=css("--grid");x.lineWidth=1;
+  for(let g=-1.5;g<=1.501;g+=0.5){line(x,P([g,-1.5,0]),P([g,1.5,0]));line(x,P([-1.5,g,0]),P([1.5,g,0]));}
+  if(!present){x.fillStyle=css("--muted");x.font="15px system-ui";x.textAlign="center";x.fillText(msg||"personne absente",W/2,H/2);x.textAlign="start";return;}
+  const pts=kp.map(P), order=SKEL.map(b=>[b,(pts[b[0]][2]+pts[b[1]][2])/2]).sort((u,v)=>v[1]-u[1]);
+  x.lineCap="round";
+  for(const [[a,b]] of order){x.strokeStyle=LEFT.has(a)&&LEFT.has(b)?css("--left"):RIGHT.has(a)&&RIGHT.has(b)?css("--right"):css("--center");x.lineWidth=5;line(x,pts[a],pts[b]);}
+  for(let j=0;j<17;j++){x.fillStyle=j<5?css("--center"):(LEFT.has(j)?css("--left"):css("--right"));x.beginPath();x.arc(pts[j][0],pts[j][1],j===0?6:4,0,7);x.fill();}
+}
+(()=>{const c=document.getElementById("sk");let drag=null;
+  c.onpointerdown=e=>{drag={x:e.clientX,yaw};c.setPointerCapture(e.pointerId)};
+  c.onpointermove=e=>{if(drag){yaw=drag.yaw+(e.clientX-drag.x)*0.01;render()}};c.onpointerup=()=>drag=null;})();
+
+// ---------------------------------------------------------------- plan de la salle (grille 4x4, A4 en haut à gauche)
+function drawRoom(L){
+  const [x,W,H]=fit(document.getElementById("room"));x.clearRect(0,0,W,H);
+  const m=30, n=4, sz=Math.min((W-2*m)/n,(H-2*m)/n), ox=(W-n*sz)/2, oy=(H-n*sz)/2;
+  const cell=(c,r)=>[ox+c*sz, oy+(3-r)*sz];          // c : A..D (0..3), r : 1..4 (0..3)
+  const ok=L&&L.etat==="ok", probs=ok?L.probas:null, grid=ok?L.grille:null;
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    const name="ABCD"[c]+(r+1), [px,py]=cell(c,r), z=ZONE_OF[name];
+    x.fillStyle=zcol(z);x.globalAlpha=0.10;x.fillRect(px+1,py+1,sz-2,sz-2);x.globalAlpha=1;
+    if(probs){const p=probs[grid.indexOf(name)];x.fillStyle=zcol(z);x.globalAlpha=Math.min(0.85,p*1.6);x.fillRect(px+1,py+1,sz-2,sz-2);x.globalAlpha=1;}
+    x.strokeStyle=css("--panel");x.lineWidth=2;x.strokeRect(px,py,sz,sz);
+    x.fillStyle=css("--muted");x.font="11px system-ui";x.fillText(name,px+5,py+14);
+    if(probs){const p=probs[grid.indexOf(name)];if(p>=0.05){x.fillStyle=css("--ink");x.font="12px system-ui";x.textAlign="right";x.fillText(Math.round(p*100)+" %",px+sz-5,py+sz-6);x.textAlign="start";}}
+  }
+  // trace (cases tenues) puis case courante
+  if(ok&&L.trace.length>1){x.strokeStyle=css("--ink");x.globalAlpha=0.35;x.lineWidth=2;x.beginPath();
+    L.trace.forEach((c,k)=>{const [px,py]=cell("ABCD".indexOf(c[0]),+c[1]-1);const X=px+sz/2,Y=py+sz/2;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.globalAlpha=1;}
+  if(ok&&L.etat==="ok"){const [px,py]=cell("ABCD".indexOf(L.case[0]),+L.case[1]-1);
+    x.strokeStyle=css("--ink");x.lineWidth=3;x.strokeRect(px+2,py+2,sz-4,sz-4);
+    x.fillStyle=css("--ink");x.beginPath();x.arc(px+sz/2,py+sz/2,9,0,7);x.fill();
+    x.strokeStyle=css("--panel");x.lineWidth=2;x.stroke();}
+  // récepteurs et émetteur
+  const corners={RX1:[ox,oy+n*sz],RX2:[ox,oy],RX3:[ox+n*sz,oy],RX4:[ox+n*sz,oy+n*sz]};
+  x.font="11px system-ui";
+  for(const [k,[X,Y]] of Object.entries(corners)){x.fillStyle=css("--ink");x.fillRect(X-5,Y-5,10,10);
+    x.textAlign=X<W/2?"right":"left";x.fillText(k,X+(X<W/2?-9:9),Y+(Y<H/2?-4:12));}
+  x.textAlign="center";const S=[ox+2*sz,oy+2*sz];x.beginPath();x.moveTo(S[0],S[1]-8);x.lineTo(S[0]-7,S[1]+5);x.lineTo(S[0]+7,S[1]+5);x.closePath();
+  x.fillStyle=css("--ink");x.fill();x.fillText("S",S[0],S[1]+18);x.textAlign="start";
+  if(L&&L.etat==="absent"){x.fillStyle=css("--panel");x.globalAlpha=0.7;x.fillRect(ox,oy,n*sz,n*sz);x.globalAlpha=1;
+    x.fillStyle=css("--muted");x.font="15px system-ui";x.textAlign="center";x.fillText("personne absente (posture : vide)",W/2,H/2);x.textAlign="start";}
+}
+
+// ---------------------------------------------------------------- chronologie 60 s
+function drawTimeline(hist,t){
+  const [x,W,H]=fit(document.getElementById("tl"));x.clearRect(0,0,W,H);
+  const D=INFO.hist_s, X=tt=>64+(tt-(t-D))/D*(W-70), rh=(H-30)/2;
+  x.font="11px system-ui";x.fillStyle=css("--muted");x.fillText("posture",4,4+rh/2+4);x.fillText("zone",4,10+rh*1.5+4);
+  for(let k=0;k<hist.length;k++){const [tt,e,z]=hist[k], t2=k+1<hist.length?hist[k+1][0]:tt+0.5;
+    x.fillStyle=gcol(e);x.fillRect(X(tt),4,X(t2)-X(tt)+0.6,rh);
+    x.fillStyle=z?zcol(z):css("--grid");x.fillRect(X(tt),10+rh,X(t2)-X(tt)+0.6,rh);}
+  x.fillStyle=css("--muted");for(let s=0;s<=D;s+=10)x.fillText(`-${D-s} s`,X(t-D+s)-12,H-4);
+}
+
+// ---------------------------------------------------------------- rendu
+function bars(el,groups,probs,col){el.innerHTML=groups.map(g=>{const p=probs[g]||0;
+  return `<div class="bar"><span>${g}</span><div class="track"><div class="fill" style="width:${(p*100).toFixed(1)}%;background:${col(g)}"></div></div><span class="v">${Math.round(p*100)} %</span></div>`}).join("");}
+function render(){
+  if(!S||!INFO)return;
+  // RX
+  document.getElementById("rxs").innerHTML=INFO.rx.map(n=>{const v=(S.trames_s||{})[n]||0, c=v>=80?"--ok":v>=40?"--warn":"--bad";
+    return `<span class="rx" title="trames reçues par seconde"><i style="background:${css(c)}"></i>${n} ${v}/s</span>`}).join("");
+  // posture
+  const P=S.posture, st=document.getElementById("p-state");
+  if(!P){st.textContent="en attente";st.style.color=css("--muted");drawSkeleton(null,false,"en attente des trames…");}
+  else{const an=P.etat==="analyse";st.textContent=an?"analyse…":P.etat.toUpperCase();st.style.color=an?css("--muted"):gcol(P.etat);
+    document.getElementById("p-conf").textContent=an?(P.raison||"quelques secondes de signal nécessaires")
+      :P.p_chute!=null?`P(chute) ${Math.round(100*P.p_chute)} % · état de la pièce : ${P.brut} (${Math.round(100*(P.probs[P.brut]||0))} % des 5 dernières analyses)`
+      :`confiance ${Math.round(100*(P.probs[P.etat]||0))} %`;
+    bars(document.getElementById("p-bars"),INFO.groupes,P.probs,gcol);
+    drawSkeleton(P.kp,!!P.kp&&!["vide","analyse"].includes(P.etat),an?"analyse en cours…":P.kp?"personne absente (vide)"
+      :"squelette non fourni par ce modèle");}
+  document.getElementById("p-alert").innerHTML=S.alerte?`<div class="alert">⚠ CHUTE DÉTECTÉE</div>`:"";
+  document.getElementById("p-kv").innerHTML=[["Modèle",INFO.posture_modele],["Alerte chute",INFO.chute_modele||"posture"],["Temps",`${S.t.toFixed(0)} s`]]
+    .concat(S.verite?[["Vérité (rejeu)",S.verite]]:[]).map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("");
+  // localisation
+  const L=S.loc||{etat:"attente"}, cal=document.getElementById("l-calib");
+  cal.innerHTML=L.etat==="calibration"?`<div class="calib">${L.message||`CALIBRATION : la zone doit rester VIDE encore ${Math.ceil(L.reste_s)} s`}</div>`
+    :L.etat==="attente"?`<div class="calib">En attente des trames des récepteurs…</div>`:"";
+  const zEl=document.getElementById("l-zone");
+  if(L.etat==="ok"){zEl.textContent=L.zone;zEl.style.background=zcol(L.zone);
+    document.getElementById("l-case").textContent="case "+L.case+(L.case_sure===false?" (incertaine)":"");
+    document.getElementById("l-conf").textContent=`zone ${Math.round(L.confiance_zone*100)} % · case ${Math.round(L.confiance*100)} %${L.en_mouvement?" · en mouvement":""}`;}
+  else{zEl.textContent="–";zEl.style.background=css("--grid");document.getElementById("l-case").textContent="";document.getElementById("l-conf").textContent=L.etat==="absent"?"personne absente":"";}
+  drawRoom(L);
+  document.getElementById("l-kv").innerHTML=[["Trace",L.trace&&L.trace.length?L.trace.join(" → "):"–"],["Modèle",INFO.loc_modele+(INFO.loc_cv?` (validation : zone ~75 %, case ~${Math.round(INFO.loc_cv.exactitude*100)} %)`:"")]]
+    .concat(L.correction?[["Recalibration",L.correction]]:[])
+    .concat(L.rssi_ecart?[["RSSI − calib. (dB)",Object.entries(L.rssi_ecart).map(([r,v])=>`${r} ${v==null?"–":(v>0?"+":"")+v}`).join(" · ")]]:[])
+    .map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("");
+  drawTimeline(S.hist||[],S.t);
+  document.getElementById("log").innerHTML=(S.evenements||[]).map(e=>`<div class="${e.type}">${e.t.toFixed(1)} s · ${e.texte}</div>`).join("")||`<div class="muted">aucun événement pour l'instant</div>`;
+}
+
+async function start(){
+  INFO=await (await fetch("/api/info")).json();
+  document.getElementById("info").textContent=`source : ${INFO.source}${INFO.enregistrement?" · enregistrement en cours":""}`;
+  document.getElementById("l-legend").innerHTML=["Z1","Z2","Z3","Z4"].map(z=>`<span><i class="dot" style="background:${zcol(z)}"></i>${z}</span>`).join("")+
+    `<span>intensité = probabilité · ligne = trace des cases tenues</span>`;
+  document.getElementById("tl-legend").innerHTML=INFO.groupes.map(g=>`<span><i class="dot" style="background:${gcol(g)}"></i>${g}</span>`).join("");
+  const info=document.getElementById("info"), base=info.textContent;
+  const poll=async()=>{
+    try{S=await (await fetch("/api/etat",{cache:"no-store"})).json();info.textContent=base;if(S.type==="etat")render();}
+    catch(e){info.textContent="connexion au serveur perdue (relancer dashboard_direct)";}
+    setTimeout(poll,250);};
+  poll();
+}
+const marquer=async()=>{await fetch("/api/marquer",{method:"POST"});};
+document.getElementById("marque").onclick=marquer;
+addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();marquer();}});
+document.getElementById("recal").onclick=async()=>{await fetch("/api/recalibrer",{method:"POST"});};
+addEventListener("resize",render);
+start();
+</script>
+</body>
+</html>

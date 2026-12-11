@@ -1,0 +1,23 @@
+# environnement
+venv/
+__pycache__/
+*.pyc
+
+# données : publiées en Release (python telecharger_donnees.py), pas dans le dépôt
+acquisition/data/*
+!acquisition/data/index.csv
+!acquisition/data/README.md
+wisee_donnees_*.zip
+modele_chute_v2/collecte/
+modele_chute_v2/journaux/
+
+# vidéos de personnes : jamais sur git
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# firmware compilé
+acquisition/firmware/*/build/
+acquisition/firmware/*/sdkconfig
+acquisition/firmware/*/managed_components/

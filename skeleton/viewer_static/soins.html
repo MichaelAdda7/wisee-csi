@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi de chambre</title>
+<style>
+  :root { --texte:#1d2733; --doux:#5f6b78; --ligne:#d5dbe1; --fond:#f3f5f7; --bleu:#1f5f8b; --bleu-l:#dce8f2;
+          --vide:#c3cad2; --immobile:#1f5f8b; --actif:#3d8b5a; --rouge:#b3261e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fond); color: var(--texte); font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; }
+  header { background: #fff; border-bottom: 1px solid var(--ligne); display: flex; align-items: center;
+           justify-content: space-between; padding: 12px 28px; }
+  header .ch { font-size: 20px; font-weight: 600; }
+  header .ch span { font-weight: 400; color: var(--doux); margin-left: 10px; font-size: 16px; }
+  header .droite { text-align: right; font-size: 15px; color: var(--doux); }
+  header .heure { font-size: 22px; color: var(--texte); font-weight: 600; }
+  #alerte { display: none; background: var(--rouge); color: #fff; padding: 18px 28px; align-items: center; justify-content: space-between; }
+  #alerte.on { display: flex; }
+  #alerte .txt { font-size: 24px; font-weight: 600; }
+  #alerte .txt small { display: block; font-size: 16px; font-weight: 400; margin-top: 4px; }
+  #alerte button { font: inherit; font-size: 18px; font-weight: 600; background: #fff; color: var(--rouge); border: 0;
+                   padding: 12px 26px; border-radius: 4px; cursor: pointer; }
+  main { max-width: 1180px; margin: 22px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .bloc { background: #fff; border: 1px solid var(--ligne); border-radius: 4px; padding: 20px 24px; }
+  .bloc h2 { margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--doux); text-transform: uppercase; letter-spacing: .05em; }
+  .large { grid-column: 1 / -1; }
+  .etat { font-size: 40px; font-weight: 600; display: flex; align-items: center; gap: 16px; }
+  .etat i { width: 22px; height: 22px; border-radius: 50%; background: var(--vide); flex: none; }
+  .depuis { font-size: 18px; color: var(--doux); margin-top: 8px; }
+  .lignes { margin-top: 26px; border-top: 1px solid var(--ligne); }
+  .lignes div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--ligne); font-size: 17px; }
+  .lignes b { font-weight: 600; }
+  .plan { display: grid; grid-template-columns: 34px repeat(4, 1fr); grid-template-rows: repeat(4, 1fr) 28px; gap: 4px;
+          max-width: 440px; aspect-ratio: 1 / 1; margin: 0 auto; }
+  .plan .c { border: 1px solid var(--ligne); background: #fafbfc; display: flex; align-items: flex-start; justify-content: flex-start;
+             padding: 5px 7px; font-size: 13px; color: var(--doux); }
+  .plan .c.ici { background: var(--bleu); color: #fff; font-weight: 600; }
+  .plan .c.ici.actif { background: var(--actif); }
+  .plan .ax { display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--doux); }
+  .plan.eteint .c { background: #f0f2f4; }
+  .pos { text-align: center; margin-top: 14px; font-size: 20px; }
+  .pos small { display: block; color: var(--doux); font-size: 15px; margin-top: 2px; }
+  .frise { display: flex; height: 28px; border: 1px solid var(--ligne); background: #f0f2f4; }
+  .frise div { height: 100%; }
+  .axe { display: flex; justify-content: space-between; font-size: 14px; color: var(--doux); margin-top: 6px; }
+  .leg { display: flex; gap: 24px; margin-top: 10px; font-size: 15px; }
+  .leg span::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; background: var(--c); }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th { text-align: left; font-weight: 600; color: var(--doux); font-size: 14px; border-bottom: 2px solid var(--ligne); padding: 6px 8px; }
+  td { border-bottom: 1px solid var(--ligne); padding: 9px 8px; }
+  td.h { width: 90px; color: var(--doux); font-variant-numeric: tabular-nums; }
+  tr.chute td { color: var(--rouge); font-weight: 600; }
+  .journal { max-height: 300px; overflow-y: auto; }
+  footer { max-width: 1180px; margin: 0 auto 24px; padding: 0 24px; font-size: 14px; color: var(--doux); }
+  footer .off { color: var(--rouge); }
+</style>
+</head>
+<body>
+<header>
+  <div class="ch">Suivi de chambre<span id="sous">Résident seul dans la chambre</span></div>
+  <div class="droite"><div class="heure" id="heure">--:--</div><div id="date"></div></div>
+</header>
+<div id="alerte">
+  <div class="txt" id="alerte-txt">Chute possible<small id="alerte-sous"></small></div>
+  <button id="vu">Vu, je m'en occupe</button>
+</div>
+<main>
+  <section class="bloc">
+    <h2>État</h2>
+    <div class="etat"><i id="pastille"></i><span id="etat">Démarrage…</span></div>
+    <div class="depuis" id="depuis"></div>
+    <div class="lignes">
+      <div><span>Dernière activité</span><b id="dernier">—</b></div>
+      <div><span>Temps actif depuis le début du suivi</span><b id="actif">—</b></div>
+      <div><span>Alertes chute</span><b id="nb-alertes">0</b></div>
+    </div>
+  </section>
+  <section class="bloc">
+    <h2>Position dans la chambre</h2>
+    <div class="plan eteint" id="plan"></div>
+    <div class="pos" id="pos">—</div>
+  </section>
+  <section class="bloc large">
+    <h2>Depuis le début du suivi</h2>
+    <div class="frise" id="frise"></div>
+    <div class="axe"><span id="axe-debut"></span><span>maintenant</span></div>
+    <div class="leg">
+      <span style="--c:var(--actif)">Actif</span>
+      <span style="--c:var(--immobile)">Immobile</span>
+      <span style="--c:var(--vide)">Chambre vide</span>
+      <span style="--c:var(--rouge)">Alerte chute</span>
+    </div>
+  </section>
+  <section class="bloc large">
+    <h2>Journal</h2>
+    <div class="journal"><table><thead><tr><th>Heure</th><th>Événement</th></tr></thead><tbody id="journal"></tbody></table></div>
+  </section>
+</main>
+<footer id="lien">Connexion aux capteurs…</footer>
+<script>
+const ETATS = {
+  mouvement: { nom: "Actif",        c: "var(--actif)" },
+  immobile:  { nom: "Immobile",     c: "var(--immobile)" },
+  vide:      { nom: "Chambre vide", c: "var(--vide)" },
+};
+const STABLE_MS = 5000;                  // un changement n'entre au journal que s'il dure 5 s
+const AFFICHE_MS = 2000;                 // l'état affiché change s'il dure 2 s (évite le clignotement)
+const $ = id => document.getElementById(id);
+const hm = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const hms = d => d.toLocaleTimeString("fr-FR");
+function duree(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + " s";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+}
+
+let courant = null, debut = null, dernierActif = null, recu = 0, t0 = null;
+let cand = null, candT = 0, stable = null, stableCase = null, dessine = null;
+let alerteServeur = false, alerteOuverte = null, nbAlertes = 0, caseActuelle = null, caseSure = false;
+const ZONE = c => c ? ({A1:"Z1",B1:"Z1",A2:"Z1",B2:"Z1",A3:"Z2",A4:"Z2",B3:"Z2",B4:"Z2",
+                         C3:"Z3",C4:"Z3",D3:"Z3",D4:"Z3",C1:"Z4",C2:"Z4",D1:"Z4",D2:"Z4"})[c] : null;
+const lieu = c => c ? c + " (zone " + ZONE(c) + ")" : "";
+let coupure = null;                       // ms depuis lequel le signal manque (après le démarrage)
+const hist = [];                          // [ms, état]
+const alertes = [];                       // [ms] pour la frise
+const journal = [];
+
+function noter(texte, classe) {
+  journal.unshift({ t: new Date(), texte, classe });
+  $("journal").innerHTML = journal.map(j => `<tr class="${j.classe || ""}"><td class="h">${hms(j.t)}</td><td>${j.texte}</td></tr>`).join("");
+}
+
+// plan 4 x 4, même orientation que le sol : colonnes A..D, rangée 4 en haut
+(function plan() {
+  let h = "";
+  for (let r = 4; r >= 1; r--) {
+    h += `<div class="ax">${r}</div>`;
+    for (const c of "ABCD") h += `<div class="c" id="c-${c}${r}">${c}${r}</div>`;
+  }
+  h += `<div></div>` + [..."ABCD"].map(c => `<div class="ax">${c}</div>`).join("");
+  $("plan").innerHTML = h;
+})();
+
+function recevoir(s) {
+  recu = Date.now();
+  const now = Date.now();
+  if (s.type !== "etat") return;
+  const p = s.posture, e = p && !p.demarrage && ETATS[p.brut] ? p.brut : null;
+  const L = s.loc || {};
+  // position
+  const ok = L.etat === "ok" && e && e !== "vide";
+  // case tenue 2 s par le serveur (dernière de la trace) : évite que la grille saute à chaque fenêtre
+  const tenue = L.trace && L.trace.length ? L.trace[L.trace.length - 1] : L.case;
+  caseActuelle = ok ? tenue : null; caseSure = ok && L.case_sure !== false;
+  // alerte : front montant -> bandeau jusqu'au clic « Vu »
+  if (s.alerte && !alerteServeur) {
+    nbAlertes++; alertes.push(now);
+    alerteOuverte = { t: new Date(), c: caseActuelle || stableCase };
+    $("alerte-txt").firstChild.textContent = "Chute possible";
+    $("alerte-sous").textContent = "Détectée à " + hm(alerteOuverte.t) + (alerteOuverte.c ? " · case " + lieu(alerteOuverte.c) : "");
+    $("alerte").classList.add("on");
+    noter("Alerte chute possible" + (alerteOuverte.c ? " en " + lieu(alerteOuverte.c) : ""), "chute");
+  }
+  alerteServeur = !!s.alerte;
+  if (!e) {
+    if (!t0) $("etat").textContent = "Démarrage du suivi…";
+    else if (!coupure) coupure = now;      // signal momentanément perdu : on le signale en bas de page
+    return;
+  }
+  coupure = null;
+  if (!t0) { t0 = now; noter("Début du suivi"); }
+  if (e === "mouvement") dernierActif = now;
+  if (!hist.length || hist[hist.length - 1][1] !== e) hist.push([now, e]);
+  // journal : changements stables seulement
+  if (e !== cand) { cand = e; candT = now; }
+  if (cand !== courant && (courant === null || now - candT >= AFFICHE_MS)) { courant = cand; debut = candT; }
+  if (cand !== stable && now - candT >= STABLE_MS) {
+    stable = cand;
+    if (stable === "vide") noter("Chambre vide");
+    else if (stable === "mouvement") noter("Actif");
+    else noter("Immobile" + (caseActuelle ? " en " + lieu(caseActuelle) : ""));
+    stableCase = caseActuelle;
+  } else if (caseActuelle) {
+    stableCase = caseActuelle;
+  }
+}
+
+function dessiner() {
+  const now = new Date();
+  $("heure").textContent = hm(now);
+  $("date").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const ok = Date.now() - recu < 5000;
+  $("lien").innerHTML = !ok ? '<span class="off">Capteurs non joignables : vérifier que le suivi est lancé</span>'
+    : coupure && Date.now() - coupure > 2000 ? '<span class="off">Signal d\'un capteur interrompu : reprise automatique</span>'
+    : "Capteurs connectés";
+  if (courant) {
+    const E = ETATS[courant];
+    $("etat").textContent = E.nom; $("pastille").style.background = E.c;
+    $("depuis").textContent = "depuis " + duree(Date.now() - debut);
+  }
+  $("dernier").textContent = dernierActif ? (Date.now() - dernierActif < 60000 ? "à l'instant" : hm(new Date(dernierActif))) : "—";
+  $("nb-alertes").textContent = nbAlertes;
+  // plan
+  const voulu = caseActuelle ? caseActuelle + courant : null;
+  if (voulu !== dessine) {
+    document.querySelectorAll(".plan .c").forEach(d => d.className = "c");
+    if (caseActuelle) $("c-" + caseActuelle).className = "c ici" + (courant === "mouvement" ? " actif" : "");
+    dessine = voulu;
+  }
+  $("plan").className = "plan" + (caseActuelle ? "" : " eteint");
+  if (caseActuelle) {
+    $("pos").innerHTML = "Case " + caseActuelle + " · Zone " + ZONE(caseActuelle) + "<small>" + (courant === "mouvement" ? "en déplacement" : "immobile") + "</small>";
+  } else {
+    $("pos").innerHTML = courant === "vide" ? "Aucune personne<small>dans la zone suivie</small>"
+                                            : "—<small>position en cours d'estimation</small>";
+  }
+  // frise depuis le début
+  if (hist.length) {
+    const debutF = hist[0][0], tot = Math.max(Date.now() - debutF, 1);
+    let html = "", actif = 0;
+    hist.forEach(([t, e], i) => {
+      const fin = i + 1 < hist.length ? hist[i + 1][0] : Date.now();
+      if (e === "mouvement") actif += fin - t;
+      html += `<div style="width:${(fin - t) / tot * 100}%;background:${ETATS[e].c}"></div>`;
+    });
+    $("frise").innerHTML = html;
+    $("frise").style.position = "relative";
+    alertes.forEach(t => { $("frise").insertAdjacentHTML("beforeend",
+      `<span style="position:absolute;left:${(t - debutF) / tot * 100}%;top:-4px;bottom:-4px;width:3px;background:var(--rouge)"></span>`); });
+    $("axe-debut").textContent = hm(new Date(debutF));
+    $("actif").textContent = duree(actif);
+  }
+}
+
+$("vu").onclick = () => {
+  if (!alerteOuverte) return;
+  noter("Alerte de " + hm(alerteOuverte.t) + " prise en charge");
+  fetch("/api/vu", { method: "POST" }).catch(() => {});
+  alerteOuverte = null; $("alerte").classList.remove("on");
+};
+
+function connecter() {
+  const es = new EventSource("/api/flux");
+  es.onmessage = ev => recevoir(JSON.parse(ev.data));
+  es.onerror = () => { es.close(); setTimeout(connecter, 2000); };
+}
+connecter();
+// secours : si le flux ne donne rien pendant 3 s, interroger /api/etat
+setInterval(() => { if (Date.now() - recu > 3000) fetch("/api/etat").then(r => r.json()).then(recevoir).catch(() => {}); }, 500);
+setInterval(dessiner, 500); dessiner();
+</script>
+</body>
+</html>

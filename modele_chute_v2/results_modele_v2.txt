@@ -1,0 +1,47 @@
+07/12 : 91 prises (32 chutes) · collecte : 37 prises (24 chutes), passages 2026-12-09/ESSAI
+Collecte, gestes : assis-sol 2, chaise 2, ramasser 2, chute 24, entree 4, s-allonger 3
+Test collecte : 4 parts par passage ; 07/12 : personne inconnue
+
+=== Référence : modèle v1 (07/12 seul) sur la collecte ===
+Seuil | chutes détectées (par après A/B/C/D) | fausses alertes / prises sans chute
+  0.05 | 21/24 (A 5/6, B 6/6, C 6/6, D 4/6) | 11/13 
+  0.1 | 14/24 (A 3/6, B 6/6, C 3/6, D 2/6) | 9/13 
+  0.15 | 9/24 (A 1/6, B 4/6, C 3/6, D 1/6) | 9/13 
+  0.2 | 9/24 (A 1/6, B 4/6, C 3/6, D 1/6) | 8/13 ['01_assis-sol2_Z4', '02_chaise1_centre', '23_assis-sol1_Z3', '24_s-allonger1_Z2', '25_chaise2_Z1', '30_s-allonger3_Z4', '32_s-allonger2_Z3', '37_entree2_Z2']
+  0.3 (retenu) | 6/24 (A 1/6, B 4/6, C 1/6, D 0/6) | 2/13 ['02_chaise1_centre', '25_chaise2_Z1']
+  0.4 | 3/24 (A 1/6, B 2/6, C 0/6, D 0/6) | 2/13 ['02_chaise1_centre', '25_chaise2_Z1']
+  0.5 | 2/24 (A 1/6, B 1/6, C 0/6, D 0/6) | 2/13 ['02_chaise1_centre', '25_chaise2_Z1']
+  état (v1) : précision 0.629 ; rappel vide 0.98, immobile 0.36, mouvement 0.82
+
+=== Modèle v2 sur la collecte (prises jamais vues) ===
+Seuil | chutes détectées (par après A/B/C/D) | fausses alertes / prises sans chute
+  0.05 | 19/24 (A 4/6, B 5/6, C 6/6, D 4/6) | 4/13 ['22_entree1_Z1', '25_chaise2_Z1', '30_s-allonger3_Z4', '37_entree2_Z2']
+  0.1 | 15/24 (A 3/6, B 4/6, C 6/6, D 2/6) | 2/13 ['25_chaise2_Z1', '30_s-allonger3_Z4']
+  0.15 (retenu) | 14/24 (A 3/6, B 4/6, C 6/6, D 1/6) | 2/13 ['25_chaise2_Z1', '30_s-allonger3_Z4']
+  0.2 | 14/24 (A 3/6, B 4/6, C 6/6, D 1/6) | 2/13 ['25_chaise2_Z1', '30_s-allonger3_Z4']
+  0.3 | 11/24 (A 3/6, B 3/6, C 4/6, D 1/6) | 2/13 ['25_chaise2_Z1', '30_s-allonger3_Z4']
+  0.4 | 11/24 (A 3/6, B 3/6, C 4/6, D 1/6) | 1/13 ['25_chaise2_Z1']
+  0.5 | 11/24 (A 3/6, B 3/6, C 4/6, D 1/6) | 1/13 ['25_chaise2_Z1']
+  état (v2) : précision 0.832 ; rappel vide 0.00, immobile 0.79, mouvement 0.90
+  fausses alertes « assis-sol » au seuil 0.15 : 0/2
+  fausses alertes « chaise » au seuil 0.15 : 1/2
+  fausses alertes « entree » au seuil 0.15 : 0/4
+  fausses alertes « ramasser » au seuil 0.15 : 0/2
+  fausses alertes « s-allonger » au seuil 0.15 : 1/3
+
+=== Modèle v2 sur le 07/12 (personne inconnue ; v1 : 31/32, 9/56 à 0,3) ===
+Seuil | chutes détectées (par après A/B/C/D) | fausses alertes / prises sans chute
+  0.05 | 29/32 | 10/59 
+  0.1 | 27/32 | 10/59 
+  0.15 (retenu) | 27/32 | 9/59 
+  0.2 | 27/32 | 9/59 
+  0.3 | 27/32 | 8/59 ['vide_004', 'GU_P1_01', 'GU_P1_03', 'GU_P1_04', 'GU_P1_05', 'LD_P1_02', 'WA_P1_01', 'LD_P2_02']
+  0.4 | 27/32 | 8/59 ['vide_004', 'GU_P1_01', 'GU_P1_03', 'GU_P1_04', 'GU_P1_05', 'LD_P1_02', 'WA_P1_01', 'LD_P2_02']
+  0.5 | 27/32 | 7/59 ['vide_004', 'GU_P1_03', 'GU_P1_04', 'GU_P1_05', 'LD_P1_02', 'WA_P1_01', 'LD_P2_02']
+  état (v2) ; v1 : 0.742 : précision 0.739 ; rappel vide 0.69, immobile 0.76, mouvement 0.80
+
+Tout (07/12 + collecte) PAR PRISE (56 chutes / 72 sans) : AUC 0.916
+  matrice au seuil 0.15 (lignes = vrai, colonnes = prédit)   pas chute   chute
+    pas chute                           61      11
+    chute                               15      41
+  sensibilité (rappel) 0.732 · spécificité 0.847 · précision 0.788 · F1 0.759
